@@ -1,0 +1,1 @@
+import{E as e,j as t,H as o,D as r}from"./policy-_1y_4xtg.js";e.createRoot(document.getElementById("policy-header")).render(t.jsx(o,{homeHref:"./index.html"}));e.createRoot(document.getElementById("policy-footer")).render(t.jsx(r,{homeHref:"./index.html"}));
