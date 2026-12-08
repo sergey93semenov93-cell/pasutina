@@ -1,1 +1,0 @@
-import{x as e,j as t,H as o,w as r}from"./policy-DMi6KFFr.js";e.createRoot(document.getElementById("policy-header")).render(t.jsx(o,{homeHref:"./index.html"}));e.createRoot(document.getElementById("policy-footer")).render(t.jsx(r,{homeHref:"./index.html"}));
