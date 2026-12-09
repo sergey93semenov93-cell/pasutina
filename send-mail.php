@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Пароль приложения Яндекс Почты. Заполните только на PHP-хостинге после загрузки.
+// Значение подставляется при сборке из .env.local.
 const YANDEX_APP_PASSWORD = 'swvmxlpkrfbkgwmt';
 
 ini_set('display_errors', '0');
@@ -15,11 +15,22 @@ function respond(int $status): void
     exit;
 }
 
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+if (in_array($origin, ['https://ninapasutina.ru', 'https://www.ninapasutina.ru', 'https://sergey93semenov93-cell.github.io'], true)
+    || preg_match('~^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?$~D', $origin)) {
+    header('Vary: Origin');
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Access-Control-Allow-Methods: POST');
+}
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     respond(405);
 }
-// Only same-origin browser clients can post JSON without a CORS preflight.
 if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
     respond(415);
 }
