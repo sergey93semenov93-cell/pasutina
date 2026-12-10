@@ -15,18 +15,6 @@ function respond(int $status): void
     exit;
 }
 
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (in_array($origin, ['https://ninapasutina.ru', 'https://www.ninapasutina.ru', 'https://sergey93semenov93-cell.github.io'], true)
-    || preg_match('~^https?://(?:localhost|127\.0\.0\.1)(?::\d+)?$~D', $origin)) {
-    header('Vary: Origin');
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Headers: Content-Type');
-    header('Access-Control-Allow-Methods: POST');
-}
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     respond(405);
@@ -42,16 +30,13 @@ $data = json_decode($raw, true);
 if (!is_array($data)) {
     respond(400);
 }
-if (($data['website'] ?? '') !== '') {
-    respond(200);
-}
 $name = $data['name'] ?? null;
 $phone = $data['phone'] ?? null;
 $format = $data['format'] ?? null;
 $formats = ['first' => 'Первая встреча', 'personal' => 'Личная консультация', 'couple' => 'Встреча для пары'];
 if (!is_string($name) || !preg_match('/\A[^\p{C}\r\n]{1,100}\z/u', $name) || !preg_match('/\S/u', $name)
     || !is_string($phone) || !preg_match('/\A[0-9+ ()-]{10,32}\z/', $phone)
-    || !preg_match('/\A\d{10,12}\z/', preg_replace('/\D/', '', $phone))
+    || !preg_match('/\A[78][0-9]{10}\z/', preg_replace('/\D/', '', $phone))
     || !is_string($format) || !isset($formats[$format]) || ($data['consent'] ?? null) !== true) {
     respond(422);
 }
@@ -63,42 +48,6 @@ if (!$password && PHP_SAPI !== 'cli-server') {
 }
 if (!is_string($password) || $password === '' || !function_exists('curl_init')) {
     respond(503);
-}
-
-// Bound mail volume, including concurrent submissions, without storing contact details.
-function reserveAttempt(): bool
-{
-    $file = sys_get_temp_dir() . '/np-mail-' . hash('sha256', __FILE__) . '.json';
-    $handle = fopen($file, 'c+');
-    if (!$handle || !flock($handle, LOCK_EX)) {
-        respond(503);
-    }
-    try {
-        $now = time();
-        $state = json_decode(stream_get_contents($handle), true);
-        $recent = array_filter(is_array($state) ? $state : [], static function ($attempt) use ($now) {
-            return $attempt['time'] > $now - 600;
-        });
-        $client = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
-        $matching = array_filter($recent, static function ($attempt) use ($client) {
-            return $attempt['client'] === $client;
-        });
-        if (count($matching) >= 2 || count($recent) >= 50) {
-            return false;
-        }
-        $recent[] = ['time' => $now, 'client' => $client];
-        rewind($handle);
-        ftruncate($handle, 0);
-        if (fwrite($handle, json_encode(array_values($recent))) === false || !fflush($handle)) {
-            respond(503);
-        }
-        return true;
-    } finally {
-        fclose($handle);
-    }
-}
-if (!reserveAttempt()) {
-    respond(429);
 }
 
 $mailbox = 'nina.pasyutina@yandex.ru';

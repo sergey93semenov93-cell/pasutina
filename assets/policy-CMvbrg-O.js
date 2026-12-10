@@ -1,0 +1,1 @@
+import{w as e,j as t,H as o,v as r}from"./policy-CscRZTRk.js";e.createRoot(document.getElementById("policy-header")).render(t.jsx(o,{homeHref:"./index.html"}));e.createRoot(document.getElementById("policy-footer")).render(t.jsx(r,{homeHref:"./index.html"}));
